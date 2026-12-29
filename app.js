@@ -911,12 +911,6 @@
       button.setAttribute('aria-pressed', String(active));
     });
 
-    dom.dictSubtitle.textContent = counts.all === 0
-      ? 'Здесь появятся слова, которые вы изучаете.'
-      : (counts.due === 0
-        ? `${wordCount(counts.all)} · всё повторено`
-        : `${wordCount(counts.all)} · ждут повторения: ${counts.due}`);
-
     const query = normalizeSearch(state.search);
     let visible = state.cards.filter((card) => matchesFilter(card, state.filter, now));
     if (query) {
@@ -2585,7 +2579,7 @@
       'heroWindow', 'dueCount', 'dueUnit', 'dueDescription', 'heroPrimaryBtn', 'heroPrimaryIcon', 'heroPrimaryLabel',
       'heroSecondaryBtn', 'statTotal', 'statNew', 'statLearned', 'navDueBadge', 'navTotalCount', 'onboardingPanel',
       'duePanel', 'recentPanel', 'windowTray', 'todayColumns', 'duePreview', 'recentList', 'viewToday', 'viewDictionary',
-      'main', 'dictSubtitle', 'searchInput',
+      'main', 'searchInput',
       'clearSearchBtn', 'sortSelect', 'resultCount', 'dictionaryList', 'dictionaryEmpty', 'wordDialog',
       'wordDialogEyebrow', 'wordDialogTitle', 'wordSubmitBtn', 'wordForm', 'japanese', 'reading', 'translation',
       'example', 'japaneseError', 'translationError', 'wordFormError', 'deleteDialog', 'deleteWordName',

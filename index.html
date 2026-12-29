@@ -145,10 +145,6 @@
             <span class="sync-dot" data-state="off" aria-hidden="true"></span>
           </button>
         </div>
-        <p class="privacy-note">
-          <svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
-          <span>всё хранится в этом браузере</span>
-        </p>
       </div>
     </aside>
 
@@ -329,20 +325,12 @@
             Облако
             <span class="sync-dot" data-state="off" aria-hidden="true"></span>
           </button>
-          <span class="mobile-data-tools__note">
-            <svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
-            всё хранится в браузере
-          </span>
         </div>
       </section>
 
       <section class="view" id="view-dictionary" data-view-panel="dictionary" aria-labelledby="dictionaryHeading" hidden>
-        <header class="page-head">
-          <div class="page-head__copy">
-            <p class="eyebrow">твой словарик</p>
-            <h1 id="dictionaryHeading">Мой словарик</h1>
-            <p class="page-subtitle" id="dictSubtitle">Здесь появятся слова, которые вы изучаете.</p>
-          </div>
+        <h1 class="sr-only" id="dictionaryHeading">Словарик</h1>
+        <header class="page-head today-toolbar">
           <button class="button button--primary page-head__add js-add-word" type="button">
             <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>
             Добавить слово
