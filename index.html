@@ -29,6 +29,7 @@
     <symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></symbol>
     <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6 9.5 4.25 4.25 0 0 0 7 18z"/></symbol>
     <symbol id="i-heart" viewBox="0 0 24 24">
       <rect x="4" y="4" width="4" height="2" fill="currentColor" stroke="none"/>
       <rect x="16" y="4" width="4" height="2" fill="currentColor" stroke="none"/>
@@ -137,6 +138,11 @@
           <button class="data-link js-import" type="button">
             <svg class="icon" aria-hidden="true"><use href="#i-upload"></use></svg>
             Импорт
+          </button>
+          <button class="data-link js-sync" type="button" aria-label="Облако: не подключено" title="Хранение в GitHub Gist">
+            <svg class="icon" aria-hidden="true"><use href="#i-cloud"></use></svg>
+            Облако
+            <span class="sync-dot" data-state="off" aria-hidden="true"></span>
           </button>
         </div>
         <p class="privacy-note">
@@ -317,6 +323,11 @@
           <button class="data-link js-import" type="button">
             <svg class="icon" aria-hidden="true"><use href="#i-upload"></use></svg>
             Импорт
+          </button>
+          <button class="data-link js-sync" type="button" aria-label="Облако: не подключено" title="Хранение в GitHub Gist">
+            <svg class="icon" aria-hidden="true"><use href="#i-cloud"></use></svg>
+            Облако
+            <span class="sync-dot" data-state="off" aria-hidden="true"></span>
           </button>
           <span class="mobile-data-tools__note">
             <svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
@@ -526,6 +537,65 @@
           </button>
         </div>
         <p class="mode-note">В режимах «1 из 4» и «Ввод» оценка ставится сама: верно — «Помню», ошибка — слово вернётся в этой же сессии.</p>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="modal sync-dialog" id="syncDialog" aria-labelledby="syncDialogTitle">
+    <div class="modal__card">
+      <div class="window-bar window-bar--sky" aria-hidden="true">
+        <span class="window-bar__title">
+          <svg class="icon"><use href="#i-cloud"></use></svg>
+          облако
+        </span>
+      </div>
+      <div class="modal__body">
+        <header class="modal__head">
+          <div>
+            <p class="eyebrow">хранение</p>
+            <h2 id="syncDialogTitle">Облако GitHub</h2>
+          </div>
+          <button class="icon-button modal__close" type="button" data-close-dialog aria-label="Закрыть окно облака">
+            <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+          </button>
+        </header>
+
+        <div id="syncConnectView">
+          <p class="modal__text">Словарик будет храниться в <strong>приватном GitHub Gist</strong> — его видите только вы. Подключение занимает минуту.</p>
+          <ol class="sync-steps">
+            <li>Создайте на GitHub личный токен с правом <code>gist</code>.</li>
+            <li>Вставьте токен сюда и нажмите «Подключить» — гист создастся сам.</li>
+          </ol>
+          <p class="sync-token-link">
+            <a class="sync-link" href="https://github.com/settings/tokens/new?scopes=gist&description=Kotoba%20dictionary" target="_blank" rel="noopener noreferrer">Создать токен на GitHub ↗</a>
+          </p>
+          <form id="syncForm" novalidate>
+            <div class="field">
+              <label for="syncToken">Личный токен GitHub</label>
+              <input id="syncToken" name="syncToken" type="password" autocomplete="off" spellcheck="false" placeholder="ghp_… или github_pat_…" aria-describedby="syncTokenHint syncTokenError">
+              <p class="field__hint" id="syncTokenHint">Для классического токена достаточно галочки <code>gist</code>. Для fine-grained включите Gists: Read and write. Токен хранится только в этом браузере.</p>
+              <p class="field__error" id="syncTokenError" role="alert" hidden></p>
+            </div>
+            <footer class="modal__actions">
+              <button class="button button--ghost" type="button" data-close-dialog>Отмена</button>
+              <button class="button button--primary" type="submit" id="syncConnectBtn">Подключить</button>
+            </footer>
+          </form>
+        </div>
+
+        <div id="syncConnectedView" hidden>
+          <p class="modal__text" id="syncAccount"></p>
+          <p class="sync-connected-meta">
+            <span id="syncLastTime"></span>
+            <a class="sync-link" id="syncGistLink" href="#" target="_blank" rel="noopener noreferrer">Открыть гист ↗</a>
+          </p>
+          <p class="sync-status" id="syncStatus" role="status" aria-live="polite"></p>
+          <p class="sync-note">Изменения сохраняются в гист автоматически. Кнопка ниже нужна, чтобы сразу забрать изменения с другого устройства.</p>
+          <footer class="modal__actions sync-actions">
+            <button class="button button--ghost" type="button" id="syncDisconnectBtn">Отключить</button>
+            <button class="button button--primary" type="button" id="syncNowBtn">Синхронизировать сейчас</button>
+          </footer>
+        </div>
       </div>
     </div>
   </dialog>

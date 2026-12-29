@@ -1744,6 +1744,143 @@ p {
   line-height: 1.45;
 }
 
+/* Cloud sync */
+
+.sync-dialog {
+  width: min(92vw, 600px);
+}
+
+.sync-steps {
+  margin: 0 0 12px;
+  padding-left: 20px;
+  color: var(--ink-soft);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.sync-steps li + li {
+  margin-top: 4px;
+}
+
+.sync-steps code,
+.field__hint code {
+  padding: 1px 4px;
+  border: 1px solid var(--line-soft);
+  background: var(--surface);
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: 0.9em;
+}
+
+.sync-token-link {
+  margin: 0 0 16px;
+}
+
+.sync-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-bottom: 2px dotted rgba(163, 67, 132, 0.45);
+  color: var(--berry);
+  font-family: var(--font-pixel);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+  transition: color 0.16s ease, border-color 0.16s ease;
+}
+
+.sync-link:hover {
+  border-bottom-color: var(--berry-dark);
+  color: var(--berry-dark);
+}
+
+.sync-connected-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  margin: 0 0 14px;
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.sync-status {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 2px solid var(--outline);
+  background: var(--surface);
+  box-shadow: 2px 2px 0 var(--shadow);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.sync-status[data-state="ok"] {
+  background: var(--mint);
+}
+
+.sync-status[data-state="syncing"] {
+  background: var(--sky);
+}
+
+.sync-status[data-state="error"] {
+  background: var(--pink);
+}
+
+.sync-note {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.sync-actions {
+  justify-content: space-between;
+}
+
+.sync-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-left: 2px;
+  flex: none;
+  border: 2px solid var(--outline);
+  background: var(--surface);
+}
+
+.sync-dot[data-state="ok"] {
+  background: var(--mint-strong);
+}
+
+.sync-dot[data-state="idle"] {
+  background: var(--sky-strong);
+}
+
+.sync-dot[data-state="syncing"] {
+  background: var(--butter-strong);
+  animation: syncPulse 1s ease-in-out infinite;
+}
+
+.sync-dot[data-state="error"] {
+  background: var(--pink-deep);
+}
+
+@keyframes syncPulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
 /* Review mode picker */
 
 .mode-dialog {

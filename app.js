@@ -2,6 +2,10 @@
   'use strict';
 
   const STORAGE_KEY = 'kotoba.cards.v1';
+  const SYNC_STORAGE_KEY = 'kotoba.sync.v1';
+  const GITHUB_API = 'https://api.github.com';
+  const GIST_FILENAME = 'kotoba-cards.json';
+  const GIST_DESCRIPTION = 'Котоба — словарик';
   const MINUTE = 60 * 1000;
   const DAY = 24 * 60 * MINUTE;
   const MAX_INTERVAL = 3650;
@@ -82,7 +86,9 @@
     deletingId: null,
     review: null,
     pendingReview: null,
-    closedWindows: new Set()
+    closedWindows: new Set(),
+    deleted: {},
+    sync: { token: '', gistId: '', gistUrl: '', login: '', lastSyncAt: 0 }
   };
 
   const WINDOW_LABELS = {
@@ -95,6 +101,12 @@
   const dom = {};
   let storageLoadFailed = false;
   let lastStorageErrorAt = 0;
+  let syncInFlight = false;
+  let syncQueued = false;
+  let syncDebounceTimer = null;
+  let syncDeferred = false;
+  let syncConnecting = false;
+  let cloudStatus = { state: 'off', message: '' };
 
   // Helpers
 
@@ -348,28 +360,43 @@
     const reviews = Math.max(0, Math.floor(numberOr(raw.reviews, 0)));
     const interval = clamp(numberOr(raw.interval, 0), 0, MAX_INTERVAL);
     const ease = clamp(numberOr(raw.ease, 2.5), 1.3, 2.8);
+    const createdAt = validTime(raw.createdAt) ? raw.createdAt : now;
+    const lastReviewedAt = validTime(raw.lastReviewedAt) ? raw.lastReviewedAt : null;
+    const updatedAt = validTime(raw.updatedAt) ? raw.updatedAt : Math.max(createdAt, lastReviewedAt || 0);
     return {
       id: typeof raw.id === 'string' && raw.id ? raw.id.slice(0, 100) : createId(),
       japanese,
       reading,
       translation,
       example,
-      createdAt: validTime(raw.createdAt) ? raw.createdAt : now,
+      createdAt,
+      updatedAt,
       dueAt: validTime(raw.dueAt) ? raw.dueAt : now,
       interval,
       ease,
       reviews,
       lapses: Math.max(0, Math.floor(numberOr(raw.lapses, 0))),
       correct: Math.max(0, Math.floor(numberOr(raw.correct, 0))),
-      lastReviewedAt: validTime(raw.lastReviewedAt) ? raw.lastReviewedAt : null,
+      lastReviewedAt,
       lastRating: RATINGS.includes(raw.lastRating) ? raw.lastRating : null
     };
   }
 
-  function loadCards() {
+  function normalizeDeleted(raw) {
+    const deleted = {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return deleted;
+    Object.entries(raw).forEach(([id, timestamp]) => {
+      if (typeof id === 'string' && id && validTime(timestamp)) {
+        deleted[id.slice(0, 100)] = timestamp;
+      }
+    });
+    return deleted;
+  }
+
+  function loadCardStore() {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (!raw) return [];
+      if (!raw) return { cards: [], deleted: {} };
       const parsed = JSON.parse(raw);
       const list = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.cards) ? parsed.cards : []);
       const now = Date.now();
@@ -382,17 +409,56 @@
         seenIds.add(card.id);
         cards.push(card);
       });
-      return cards;
+      const deleted = !Array.isArray(parsed) && parsed ? normalizeDeleted(parsed.deleted) : {};
+      return { cards, deleted };
     } catch (error) {
       console.warn('Котоба: не удалось прочитать сохранённый словарь.', error);
       storageLoadFailed = true;
-      return [];
+      return { cards: [], deleted: {} };
     }
   }
 
-  function saveCards() {
+  function emptySyncSettings() {
+    return { token: '', gistId: '', gistUrl: '', login: '', lastSyncAt: 0 };
+  }
+
+  function loadSyncSettings() {
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, cards: state.cards }));
+      const raw = window.localStorage.getItem(SYNC_STORAGE_KEY);
+      if (!raw) return emptySyncSettings();
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return emptySyncSettings();
+      return {
+        token: typeof parsed.token === 'string' ? parsed.token : '',
+        gistId: typeof parsed.gistId === 'string' ? parsed.gistId : '',
+        gistUrl: typeof parsed.gistUrl === 'string' ? parsed.gistUrl : '',
+        login: typeof parsed.login === 'string' ? parsed.login : '',
+        lastSyncAt: validTime(parsed.lastSyncAt) ? parsed.lastSyncAt : 0
+      };
+    } catch (error) {
+      console.warn('Котоба: не удалось прочитать настройки облака.', error);
+      return emptySyncSettings();
+    }
+  }
+
+  function saveSyncSettings() {
+    try {
+      window.localStorage.setItem(SYNC_STORAGE_KEY, JSON.stringify(state.sync));
+    } catch (error) {
+      console.warn('Котоба: не удалось сохранить настройки облака.', error);
+      showToast('Не удалось сохранить настройки облака в браузере.', 'error');
+    }
+  }
+
+  function saveCards(options = {}) {
+    const { skipSync = false } = options;
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        version: 1,
+        cards: state.cards,
+        deleted: state.deleted
+      }));
+      if (!skipSync) scheduleCloudSync();
     } catch (error) {
       console.warn('Котоба: не удалось сохранить словарь.', error);
       const now = Date.now();
@@ -493,6 +559,7 @@
     next.reviews = card.reviews + 1;
     next.lastReviewedAt = now;
     next.lastRating = rating;
+    next.updatedAt = now;
     return next;
   }
 
@@ -1011,6 +1078,7 @@
       target.reading = reading;
       target.translation = translation;
       target.example = example;
+      target.updatedAt = now;
       saveCards();
       dom.wordDialog.close();
       renderAll(now);
@@ -1025,6 +1093,7 @@
       translation,
       example,
       createdAt: now,
+      updatedAt: now,
       dueAt: now,
       interval: 0,
       ease: 2.5,
@@ -1054,7 +1123,9 @@
   function handleDeleteConfirm() {
     if (!state.deletingId) return;
     const card = state.cards.find((item) => item.id === state.deletingId);
+    const now = Date.now();
     state.cards = state.cards.filter((item) => item.id !== state.deletingId);
+    if (card) state.deleted[card.id] = now;
     saveCards();
     dom.deleteDialog.close();
     renderAll();
@@ -1074,6 +1145,7 @@
         ...sample,
         id: createId(),
         createdAt: now + index,
+        updatedAt: now + index,
         dueAt: now,
         interval: 0,
         ease: 2.5,
@@ -1104,7 +1176,8 @@
       app: 'kotoba',
       version: 1,
       exportedAt: new Date().toISOString(),
-      cards: state.cards
+      cards: state.cards,
+      deleted: state.deleted
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -1135,6 +1208,7 @@
         showToast('Не удалось прочитать файл: это не копия словаря Котобы.', 'error');
         return;
       }
+      const incomingDeleted = !Array.isArray(data) && data ? normalizeDeleted(data.deleted) : {};
 
       const now = Date.now();
       let added = 0;
@@ -1149,8 +1223,11 @@
         }
         const byId = state.cards.find((card) => card.id === incoming.id);
         if (byId) {
-          if ((incoming.lastReviewedAt || 0) >= (byId.lastReviewedAt || 0)) {
+          if (syncCardStamp(incoming) >= syncCardStamp(byId)) {
             Object.assign(byId, incoming);
+            if (state.deleted[incoming.id] && syncCardStamp(incoming) > state.deleted[incoming.id]) {
+              delete state.deleted[incoming.id];
+            }
             updated += 1;
           } else {
             skipped += 1;
@@ -1165,6 +1242,17 @@
         }
         state.cards.push(incoming);
         added += 1;
+      });
+
+      Object.entries(incomingDeleted).forEach(([id, timestamp]) => {
+        if (!state.deleted[id] || timestamp > state.deleted[id]) state.deleted[id] = timestamp;
+      });
+      state.cards = state.cards.filter((card) => {
+        const deletedAt = state.deleted[card.id];
+        if (!deletedAt) return true;
+        if (deletedAt >= syncCardStamp(card)) return false;
+        delete state.deleted[card.id];
+        return true;
       });
 
       if (added > 0 || updated > 0) {
@@ -1725,6 +1813,456 @@
     if (card) speakJapanese(card.japanese);
   }
 
+  // Cloud sync — private GitHub Gist
+
+  function syncCardStamp(card) {
+    return Math.max(Number(card.updatedAt) || 0, Number(card.lastReviewedAt) || 0, Number(card.createdAt) || 0);
+  }
+
+  function emptySyncState() {
+    return { cards: [], deleted: {} };
+  }
+
+  function normalizeSyncState(raw, now = Date.now()) {
+    const cards = [];
+    const seen = new Set();
+    const list = raw && Array.isArray(raw.cards) ? raw.cards : [];
+    list.forEach((item) => {
+      const card = normalizeCard(item, now);
+      if (!card || seen.has(card.id)) return;
+      seen.add(card.id);
+      cards.push(card);
+    });
+    const deleted = raw ? normalizeDeleted(raw.deleted) : {};
+    const liveCards = [];
+    cards.forEach((card) => {
+      const deletedAt = deleted[card.id];
+      if (deletedAt && deletedAt >= syncCardStamp(card)) return;
+      if (deletedAt) delete deleted[card.id];
+      liveCards.push(card);
+    });
+    return { cards: liveCards, deleted };
+  }
+
+  function localSyncState() {
+    return {
+      cards: state.cards.map((card) => ({ ...card })),
+      deleted: { ...state.deleted }
+    };
+  }
+
+  function mergeSyncStates(localState, remoteState) {
+    const cards = new Map();
+    const deleted = {};
+    [localState, remoteState].forEach((syncState) => {
+      (syncState.cards || []).forEach((card) => {
+        const previous = cards.get(card.id);
+        if (!previous || syncCardStamp(card) > syncCardStamp(previous)) {
+          cards.set(card.id, { ...card });
+        }
+      });
+      Object.entries(syncState.deleted || {}).forEach(([id, timestamp]) => {
+        if (validTime(timestamp) && (!deleted[id] || timestamp > deleted[id])) {
+          deleted[id] = timestamp;
+        }
+      });
+    });
+    cards.forEach((card, id) => {
+      const deletedAt = deleted[id];
+      if (deletedAt && deletedAt >= syncCardStamp(card)) {
+        cards.delete(id);
+      } else if (deletedAt) {
+        delete deleted[id];
+      }
+    });
+    return { cards: [...cards.values()], deleted };
+  }
+
+  function syncSignature(syncState) {
+    const cards = [...syncState.cards].sort((a, b) => a.id.localeCompare(b.id));
+    const deleted = {};
+    Object.keys(syncState.deleted || {}).sort().forEach((id) => {
+      deleted[id] = syncState.deleted[id];
+    });
+    return JSON.stringify({ version: 1, cards, deleted });
+  }
+
+  function buildCloudPayload(syncState) {
+    return JSON.stringify({
+      app: 'kotoba',
+      version: 1,
+      updatedAt: new Date().toISOString(),
+      cards: syncState.cards,
+      deleted: syncState.deleted
+    }, null, 2);
+  }
+
+  async function githubRequest(path, options = {}, token = state.sync.token) {
+    let response;
+    try {
+      response = await fetch(`${GITHUB_API}${path}`, {
+        ...options,
+        headers: {
+          Accept: 'application/vnd.github+json',
+          'X-GitHub-Api-Version': '2022-11-28',
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...(options.headers || {})
+        }
+      });
+    } catch (error) {
+      const networkError = new Error('Нет связи с GitHub. Проверьте интернет — изменения сохранены локально.');
+      networkError.code = 'network';
+      throw networkError;
+    }
+    if (!response.ok) {
+      let detail = '';
+      try {
+        const body = await response.json();
+        detail = body && typeof body.message === 'string' ? body.message : '';
+      } catch (error) {
+        detail = '';
+      }
+      let message;
+      if (response.status === 401) {
+        message = 'GitHub не принял токен. Проверьте, что он не истёк и создан с правом gist.';
+      } else if (response.status === 403) {
+        message = /rate limit/i.test(detail)
+          ? 'GitHub временно ограничил запросы. Попробуйте чуть позже.'
+          : 'Токену не хватает прав. Нужен доступ к Gists (gist).';
+      } else if (response.status === 404) {
+        message = 'Гист не найден. Возможно, он был удалён.';
+      } else {
+        message = `GitHub ответил ошибкой ${response.status}.`;
+      }
+      const apiError = new Error(message);
+      apiError.status = response.status;
+      throw apiError;
+    }
+    if (response.status === 204) return null;
+    return response.json();
+  }
+
+  async function findCloudGist(token) {
+    for (let page = 1; page <= 5; page += 1) {
+      const gists = await githubRequest(`/gists?per_page=100&page=${page}`, {}, token);
+      if (!Array.isArray(gists) || gists.length === 0) break;
+      const exact = gists.find((gist) => gist && gist.description === GIST_DESCRIPTION
+        && gist.files && gist.files[GIST_FILENAME]);
+      const fallback = gists.find((gist) => gist && gist.files && gist.files[GIST_FILENAME]);
+      if (exact || fallback) return exact || fallback;
+      if (gists.length < 100) break;
+    }
+    return null;
+  }
+
+  async function fetchCloudState(settings) {
+    const gist = await githubRequest(`/gists/${settings.gistId}`, {}, settings.token);
+    if (gist && gist.html_url) settings.gistUrl = gist.html_url;
+    const file = gist && gist.files ? gist.files[GIST_FILENAME] : null;
+    if (!file) return emptySyncState();
+
+    let content = typeof file.content === 'string' ? file.content : '';
+    if (file.truncated && file.raw_url) {
+      let rawResponse;
+      try {
+        rawResponse = await fetch(file.raw_url, {
+          headers: {
+            Authorization: `Bearer ${settings.token}`,
+            Accept: 'application/vnd.github.raw'
+          }
+        });
+      } catch (error) {
+        throw new Error('Нет связи с GitHub. Проверьте интернет — изменения сохранены локально.');
+      }
+      if (!rawResponse.ok) throw new Error('Не удалось скачать данные из гиста.');
+      content = await rawResponse.text();
+    }
+    if (!content.trim()) return emptySyncState();
+    try {
+      return normalizeSyncState(JSON.parse(content));
+    } catch (error) {
+      throw new Error('Файл словарика в гисте повреждён. Синхронизация остановлена, чтобы не потерять данные.');
+    }
+  }
+
+  async function performCloudSync(settings) {
+    let remote = emptySyncState();
+    if (settings.gistId) {
+      try {
+        remote = await fetchCloudState(settings);
+      } catch (error) {
+        if (error.status === 404) {
+          settings.gistId = '';
+          settings.gistUrl = '';
+        } else {
+          throw error;
+        }
+      }
+    }
+
+    const merged = mergeSyncStates(localSyncState(), remote);
+    const remoteSignature = syncSignature(remote);
+    const mergedSignature = syncSignature(merged);
+    const needsCreate = !settings.gistId;
+    let created = false;
+    let pushed = false;
+
+    if (needsCreate) {
+      const payload = buildCloudPayload(merged);
+      const gist = await githubRequest('/gists', {
+        method: 'POST',
+        body: JSON.stringify({
+          description: GIST_DESCRIPTION,
+          public: false,
+          files: { [GIST_FILENAME]: { content: payload } }
+        })
+      }, settings.token);
+      settings.gistId = gist.id;
+      settings.gistUrl = gist.html_url || `https://gist.github.com/${gist.id}`;
+      created = true;
+      pushed = true;
+    } else if (mergedSignature !== remoteSignature) {
+      const payload = buildCloudPayload(merged);
+      const gist = await githubRequest(`/gists/${settings.gistId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          description: GIST_DESCRIPTION,
+          files: { [GIST_FILENAME]: { content: payload } }
+        })
+      }, settings.token);
+      if (gist && gist.html_url) settings.gistUrl = gist.html_url;
+      pushed = true;
+    }
+
+    // If the user changed something while the network request was in flight,
+    // keep those changes and schedule one more sync to push them.
+    const finalMerged = mergeSyncStates(localSyncState(), merged);
+    const hasUnpushedChanges = syncSignature(finalMerged) !== mergedSignature;
+    state.cards = finalMerged.cards;
+    state.deleted = finalMerged.deleted;
+    saveCards({ skipSync: true });
+    settings.lastSyncAt = Date.now();
+    state.sync = settings;
+    saveSyncSettings();
+    renderAll();
+    if (hasUnpushedChanges) scheduleCloudSync(250);
+    return { created, pushed: pushed || hasUnpushedChanges, cards: finalMerged.cards.length };
+  }
+
+  function formatSyncTime(timestamp) {
+    const difference = Date.now() - timestamp;
+    if (difference < 60 * 1000) return 'только что';
+    if (difference < 60 * 60 * 1000) return `${Math.max(1, Math.floor(difference / 60000))} мин назад`;
+    const date = new Date(timestamp);
+    const today = new Date();
+    if (date.toDateString() === today.toDateString()) {
+      return `сегодня, ${date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`;
+    }
+    return new Intl.DateTimeFormat('ru-RU', {
+      day: 'numeric',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit'
+    }).format(date);
+  }
+
+  function syncStatusText() {
+    if (cloudStatus.state === 'syncing') return 'Синхронизирую с GitHub…';
+    if (cloudStatus.state === 'error') {
+      return `${cloudStatus.message} Данные сохранены локально и отправятся при следующей синхронизации.`;
+    }
+    if (cloudStatus.state === 'ok') {
+      return state.sync.lastSyncAt
+        ? `Словарик сохранён в приватном гисте (${formatSyncTime(state.sync.lastSyncAt)}).`
+        : 'Словарик синхронизирован.';
+    }
+    return 'Облако подключено. Изменения сохраняются автоматически.';
+  }
+
+  function renderSyncDialogState() {
+    if (!dom.syncDialog) return;
+    const connected = Boolean(state.sync.token);
+    dom.syncConnectView.hidden = connected;
+    dom.syncConnectedView.hidden = !connected;
+
+    if (!connected) {
+      dom.syncConnectBtn.disabled = syncConnecting;
+      dom.syncConnectBtn.textContent = syncConnecting ? 'Подключаюсь…' : 'Подключить';
+      return;
+    }
+
+    dom.syncAccount.textContent = state.sync.login
+      ? `Аккаунт GitHub: ${state.sync.login}. Словарик хранится в приватном гисте.`
+      : 'Словарик хранится в приватном гисте GitHub.';
+    if (state.sync.gistUrl) {
+      dom.syncGistLink.href = state.sync.gistUrl;
+      dom.syncGistLink.hidden = false;
+    } else {
+      dom.syncGistLink.hidden = true;
+    }
+    dom.syncLastTime.textContent = state.sync.lastSyncAt
+      ? `Последнее сохранение: ${formatSyncTime(state.sync.lastSyncAt)}`
+      : 'Ещё не синхронизировано';
+    dom.syncNowBtn.disabled = cloudStatus.state === 'syncing';
+    dom.syncNowBtn.textContent = cloudStatus.state === 'syncing' ? 'Синхронизация…' : 'Синхронизировать сейчас';
+    dom.syncDisconnectBtn.disabled = cloudStatus.state === 'syncing';
+    const status = cloudStatus.state === 'off' ? 'idle' : cloudStatus.state;
+    dom.syncStatus.dataset.state = status;
+    dom.syncStatus.textContent = syncStatusText();
+  }
+
+  function updateSyncUi() {
+    const connected = Boolean(state.sync.token);
+    const dotState = !connected ? 'off' : (cloudStatus.state === 'off' ? 'idle' : cloudStatus.state);
+    document.querySelectorAll('.sync-dot').forEach((dot) => {
+      dot.dataset.state = dotState;
+    });
+    document.querySelectorAll('.js-sync').forEach((button) => {
+      let label = 'Облако: не подключено';
+      if (connected) {
+        if (cloudStatus.state === 'syncing') label = 'Облако: идёт синхронизация';
+        else if (cloudStatus.state === 'error') label = 'Облако: ошибка синхронизации';
+        else label = 'Облако: подключено и сохранено в GitHub Gist';
+      }
+      button.setAttribute('aria-label', label);
+      button.title = connected ? 'GitHub Gist — синхронизация' : 'Хранить словарик в GitHub Gist';
+    });
+    renderSyncDialogState();
+  }
+
+  function setCloudStatus(status, message = '') {
+    cloudStatus = { state: status, message: message || '' };
+    updateSyncUi();
+  }
+
+  function scheduleCloudSync(delay = 1200) {
+    if (!state.sync.token) return;
+    clearTimeout(syncDebounceTimer);
+    syncDebounceTimer = window.setTimeout(() => {
+      syncDebounceTimer = null;
+      if (dom.reviewDialog.open) {
+        syncDeferred = true;
+        return;
+      }
+      runCloudSync({ manual: false });
+    }, delay);
+  }
+
+  async function runCloudSync(options = {}) {
+    const { manual = false } = options;
+    if (!state.sync.token) {
+      if (manual) showToast('Сначала подключите облако GitHub', 'error');
+      return false;
+    }
+    if (syncInFlight) {
+      syncQueued = true;
+      return false;
+    }
+    if (!manual && dom.reviewDialog.open) {
+      syncDeferred = true;
+      return false;
+    }
+
+    syncInFlight = true;
+    setCloudStatus('syncing');
+    try {
+      const result = await performCloudSync(state.sync);
+      setCloudStatus('ok');
+      if (manual) {
+        if (result.created) showToast('Приватный гист создан — словарик сохранён');
+        else if (result.pushed) showToast('Словарик сохранён в GitHub Gist');
+        else showToast('Словарик уже синхронизирован');
+      }
+      return true;
+    } catch (error) {
+      console.warn('Котоба: ошибка синхронизации.', error);
+      setCloudStatus('error', error && error.message ? error.message : 'Не удалось связаться с GitHub.');
+      if (manual) showToast(error && error.message ? error.message : 'Не удалось синхронизироваться с GitHub', 'error');
+      return false;
+    } finally {
+      syncInFlight = false;
+      updateSyncUi();
+      if (syncQueued) {
+        syncQueued = false;
+        scheduleCloudSync(500);
+      }
+    }
+  }
+
+  function openSyncDialog() {
+    syncConnecting = false;
+    dom.syncToken.value = '';
+    dom.syncTokenError.hidden = true;
+    dom.syncTokenError.textContent = '';
+    if (!dom.syncDialog.open) dom.syncDialog.showModal();
+    syncBodyLock();
+    updateSyncUi();
+    window.requestAnimationFrame(() => {
+      if (state.sync.token) dom.syncNowBtn.focus({ preventScroll: true });
+      else dom.syncToken.focus({ preventScroll: true });
+    });
+  }
+
+  async function handleSyncConnect(event) {
+    event.preventDefault();
+    if (syncConnecting) return;
+    const token = dom.syncToken.value.trim();
+    dom.syncTokenError.hidden = true;
+    dom.syncTokenError.textContent = '';
+    if (!token) {
+      dom.syncTokenError.textContent = 'Вставьте личный токен GitHub.';
+      dom.syncTokenError.hidden = false;
+      dom.syncToken.focus();
+      return;
+    }
+
+    syncConnecting = true;
+    renderSyncDialogState();
+    try {
+      const user = await githubRequest('/user', {}, token);
+      if (!user || !user.login) throw new Error('GitHub не вернул данные аккаунта.');
+      const match = await findCloudGist(token);
+      const settings = {
+        token,
+        gistId: match && match.id ? match.id : '',
+        gistUrl: match && match.html_url ? match.html_url : '',
+        login: user.login || '',
+        lastSyncAt: 0
+      };
+      const result = await performCloudSync(settings);
+      syncConnecting = false;
+      dom.syncToken.value = '';
+      cloudStatus = { state: 'ok', message: '' };
+      updateSyncUi();
+      showToast(result.created ? 'Приватный гист создан — словарик сохранён' : 'Облако подключено — словарик синхронизирован');
+    } catch (error) {
+      console.warn('Котоба: не удалось подключить облако.', error);
+      syncConnecting = false;
+      cloudStatus = { state: 'off', message: '' };
+      updateSyncUi();
+      dom.syncTokenError.textContent = error && error.message ? error.message : 'Не удалось подключиться к GitHub.';
+      dom.syncTokenError.hidden = false;
+      dom.syncToken.focus();
+    }
+  }
+
+  function handleSyncDisconnect() {
+    clearTimeout(syncDebounceTimer);
+    syncDebounceTimer = null;
+    syncDeferred = false;
+    syncQueued = false;
+    state.sync = emptySyncSettings();
+    saveSyncSettings();
+    cloudStatus = { state: 'off', message: '' };
+    dom.syncToken.value = '';
+    dom.syncTokenError.hidden = true;
+    dom.syncTokenError.textContent = '';
+    updateSyncUi();
+    showToast('Облако отключено на этом устройстве. Гист и данные в нём остались.');
+    window.requestAnimationFrame(() => dom.syncToken.focus({ preventScroll: true }));
+  }
+
   // Global events
 
   function syncBodyLock() {
@@ -1741,6 +2279,12 @@
       state.deletingId = null;
     } else if (event.target === dom.modeDialog) {
       state.pendingReview = null;
+    } else if (event.target === dom.syncDialog) {
+      dom.syncToken.value = '';
+      dom.syncTokenError.hidden = true;
+      dom.syncTokenError.textContent = '';
+      syncConnecting = false;
+      renderSyncDialogState();
     } else if (event.target === dom.reviewDialog) {
       state.review = null;
       dom.reviewStage.hidden = false;
@@ -1751,6 +2295,10 @@
       dom.flashcardWrap.hidden = false;
       dom.reviewDialog.scrollTop = 0;
       renderAll();
+      if (syncDeferred && state.sync.token) {
+        syncDeferred = false;
+        scheduleCloudSync(400);
+      }
     }
   }
 
@@ -1895,9 +2443,16 @@
   }
 
   function handleStorageSync(event) {
+    if (event.key === SYNC_STORAGE_KEY) {
+      state.sync = loadSyncSettings();
+      updateSyncUi();
+      return;
+    }
     if (event.key !== STORAGE_KEY) return;
     if (dom.dialogs.some((dialog) => dialog.open)) return;
-    state.cards = loadCards();
+    const store = loadCardStore();
+    state.cards = store.cards;
+    state.deleted = store.deleted;
     renderAll();
   }
 
@@ -1951,7 +2506,7 @@
         if (dialog) dialog.close();
       });
     });
-    [dom.wordDialog, dom.deleteDialog, dom.modeDialog].forEach((dialog) => {
+    [dom.wordDialog, dom.deleteDialog, dom.modeDialog, dom.syncDialog].forEach((dialog) => {
       dialog.addEventListener('click', (event) => {
         if (event.target === dialog) dialog.close();
       });
@@ -1967,7 +2522,19 @@
     document.querySelectorAll('.js-import').forEach((button) => {
       button.addEventListener('click', () => dom.importInput.click());
     });
+    document.querySelectorAll('.js-sync').forEach((button) => {
+      button.addEventListener('click', openSyncDialog);
+    });
     dom.importInput.addEventListener('change', handleImportFile);
+    dom.syncForm.addEventListener('submit', handleSyncConnect);
+    dom.syncToken.addEventListener('input', () => {
+      if (!dom.syncTokenError.hidden) {
+        dom.syncTokenError.hidden = true;
+        dom.syncTokenError.textContent = '';
+      }
+    });
+    dom.syncNowBtn.addEventListener('click', () => runCloudSync({ manual: true }));
+    dom.syncDisconnectBtn.addEventListener('click', handleSyncDisconnect);
 
     dom.flipCardBtn.addEventListener('click', toggleReviewReveal);
     dom.speakBtn.addEventListener('click', handleSpeak);
@@ -2002,7 +2569,14 @@
     window.addEventListener('storage', handleStorageSync);
     window.setInterval(refreshIfIdle, 30000);
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) refreshIfIdle();
+      if (document.hidden) return;
+      refreshIfIdle();
+      if (state.sync.token && Date.now() - (state.sync.lastSyncAt || 0) > 30000) {
+        runCloudSync({ manual: false });
+      }
+    });
+    window.addEventListener('online', () => {
+      if (state.sync.token) runCloudSync({ manual: false });
     });
   }
 
@@ -2024,7 +2598,9 @@
       'choiceOptions', 'choiceHint', 'choiceFeedback', 'choiceFeedbackStatus', 'choiceFeedbackAnswer', 'choiceNextBtn',
       'typingPanel', 'typingBar', 'typingBarLabel', 'typingKicker', 'typingPrompt', 'typingSubprompt', 'typingForm',
       'typingLabel', 'typingInput', 'typingSubmitBtn', 'typingError', 'typingSkipBtn', 'typingFeedback',
-      'typingFeedbackStatus', 'typingFeedbackAnswer', 'typingNextBtn', 'importInput', 'toastRegion'
+      'typingFeedbackStatus', 'typingFeedbackAnswer', 'typingNextBtn', 'syncDialog', 'syncConnectView',
+      'syncConnectedView', 'syncForm', 'syncToken', 'syncTokenError', 'syncConnectBtn', 'syncAccount', 'syncLastTime',
+      'syncGistLink', 'syncStatus', 'syncNowBtn', 'syncDisconnectBtn', 'importInput', 'toastRegion'
     ];
     ids.forEach((id) => {
       dom[id] = document.getElementById(id);
@@ -2041,18 +2617,25 @@
       good: dom.intervalGood,
       easy: dom.intervalEasy
     };
-    dom.dialogs = [dom.wordDialog, dom.deleteDialog, dom.modeDialog, dom.reviewDialog];
+    dom.dialogs = [dom.wordDialog, dom.deleteDialog, dom.modeDialog, dom.syncDialog, dom.reviewDialog];
     dom.windowFrames = Array.from(document.querySelectorAll('[data-window]'));
   }
 
   function init() {
     cacheDom();
     buildWindowControls();
-    state.cards = loadCards();
+    const cardStore = loadCardStore();
+    state.cards = cardStore.cards;
+    state.deleted = cardStore.deleted;
+    state.sync = loadSyncSettings();
     state.sort = dom.sortSelect.value;
     bindEvents();
     renderAll();
+    updateSyncUi();
     syncBodyLock();
+    if (state.sync.token) {
+      window.setTimeout(() => runCloudSync({ manual: false }), 400);
+    }
     if (storageLoadFailed) {
       showToast('Не удалось прочитать сохранённые данные. Можно импортировать копию словаря.', 'error');
     }
