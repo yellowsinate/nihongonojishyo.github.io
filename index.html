@@ -1,0 +1,702 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Котоба — уютный личный словарик японских слов и карточки для повторения.">
+  <meta name="theme-color" content="#f3eef9">
+  <title>Котоба — мой словарик</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' shape-rendering='crispEdges'%3E%3Crect x='3' y='3' width='58' height='58' fill='%234b4568'/%3E%3Crect x='7' y='7' width='50' height='50' fill='%23f7cbe7'/%3E%3Ctext x='32' y='46' font-size='36' text-anchor='middle' fill='%23403a59' font-family='sans-serif' font-weight='700'%3E%E3%81%82%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="fonts.css">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5M12 3v12"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
+    <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/><path d="M15 5l4 4"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24">
+      <rect x="4" y="4" width="4" height="2" fill="currentColor" stroke="none"/>
+      <rect x="16" y="4" width="4" height="2" fill="currentColor" stroke="none"/>
+      <rect x="2" y="6" width="8" height="2" fill="currentColor" stroke="none"/>
+      <rect x="14" y="6" width="8" height="2" fill="currentColor" stroke="none"/>
+      <rect x="2" y="8" width="20" height="4" fill="currentColor" stroke="none"/>
+      <rect x="4" y="12" width="16" height="2" fill="currentColor" stroke="none"/>
+      <rect x="6" y="14" width="12" height="2" fill="currentColor" stroke="none"/>
+      <rect x="8" y="16" width="8" height="2" fill="currentColor" stroke="none"/>
+      <rect x="10" y="18" width="4" height="2" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-star" viewBox="0 0 24 24">
+      <rect x="11" y="3" width="2" height="2" fill="currentColor" stroke="none"/>
+      <rect x="9" y="5" width="6" height="2" fill="currentColor" stroke="none"/>
+      <rect x="3" y="7" width="18" height="2" fill="currentColor" stroke="none"/>
+      <rect x="5" y="9" width="14" height="2" fill="currentColor" stroke="none"/>
+      <rect x="7" y="11" width="10" height="4" fill="currentColor" stroke="none"/>
+      <rect x="5" y="15" width="4" height="2" fill="currentColor" stroke="none"/>
+      <rect x="15" y="15" width="4" height="2" fill="currentColor" stroke="none"/>
+      <rect x="3" y="17" width="4" height="2" fill="currentColor" stroke="none"/>
+      <rect x="17" y="17" width="4" height="2" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="art-folder" viewBox="0 0 32 32">
+      <rect x="3" y="5" width="10" height="4" fill="#4b4568"/>
+      <rect x="2" y="7" width="28" height="21" fill="#4b4568"/>
+      <rect x="4" y="6" width="8" height="2" fill="#ffe7a3"/>
+      <rect x="3" y="8" width="26" height="19" fill="#ffe7a3"/>
+      <rect x="10" y="2" width="15" height="14" fill="#4b4568"/>
+      <rect x="11" y="3" width="13" height="12" fill="#fffaf3"/>
+      <rect x="13" y="5" width="7" height="1" fill="#f0acd4"/>
+      <rect x="13" y="7" width="9" height="1" fill="#c9bced"/>
+      <rect x="13" y="9" width="6" height="1" fill="#c9bced"/>
+      <rect x="1" y="12" width="30" height="17" fill="#4b4568"/>
+      <rect x="2" y="13" width="28" height="15" fill="#ffe7a3"/>
+      <rect x="2" y="13" width="28" height="2" fill="#fff3c9"/>
+      <rect x="2" y="26" width="28" height="2" fill="#edc983"/>
+      <rect x="13" y="16" width="2" height="2" fill="#ef98d1"/>
+      <rect x="17" y="16" width="2" height="2" fill="#ef98d1"/>
+      <rect x="12" y="17" width="4" height="1" fill="#ef98d1"/>
+      <rect x="16" y="17" width="4" height="1" fill="#ef98d1"/>
+      <rect x="12" y="18" width="8" height="2" fill="#ef98d1"/>
+      <rect x="13" y="20" width="6" height="1" fill="#ef98d1"/>
+      <rect x="14" y="21" width="4" height="1" fill="#ef98d1"/>
+      <rect x="15" y="22" width="2" height="1" fill="#ef98d1"/>
+      <rect x="13" y="17" width="1" height="1" fill="#fffaf3"/>
+      <rect x="27" y="2" width="2" height="7" fill="#ef98d1"/>
+      <rect x="25" y="4" width="6" height="2" fill="#ef98d1"/>
+      <rect x="4" y="2" width="2" height="5" fill="#8ec9e8"/>
+      <rect x="3" y="3" width="4" height="2" fill="#8ec9e8"/>
+    </symbol>
+    <symbol id="art-flower" viewBox="0 0 32 32">
+      <rect x="3" y="2" width="2" height="6" fill="#8ec9e8"/>
+      <rect x="1" y="4" width="6" height="2" fill="#8ec9e8"/>
+      <rect x="15" y="16" width="4" height="10" fill="#4b4568"/>
+      <rect x="16" y="16" width="2" height="10" fill="#8ccf9a"/>
+      <rect x="8" y="18" width="8" height="5" fill="#4b4568"/>
+      <rect x="9" y="19" width="6" height="3" fill="#b2e2a8"/>
+      <rect x="18" y="16" width="8" height="5" fill="#4b4568"/>
+      <rect x="18" y="17" width="7" height="3" fill="#b2e2a8"/>
+      <rect x="8" y="22" width="17" height="5" fill="#4b4568"/>
+      <rect x="9" y="23" width="15" height="3" fill="#e9e0fc"/>
+      <rect x="10" y="26" width="13" height="5" fill="#4b4568"/>
+      <rect x="11" y="27" width="11" height="3" fill="#d6c9f5"/>
+      <rect x="11" y="29" width="11" height="1" fill="#b9a8e6"/>
+      <rect x="12" y="2" width="9" height="7" fill="#4b4568"/>
+      <rect x="13" y="3" width="7" height="5" fill="#f6b8de"/>
+      <rect x="14" y="4" width="3" height="2" fill="#fbd8ef"/>
+      <rect x="6" y="7" width="7" height="8" fill="#4b4568"/>
+      <rect x="7" y="8" width="5" height="6" fill="#f6b8de"/>
+      <rect x="8" y="9" width="2" height="3" fill="#fbd8ef"/>
+      <rect x="20" y="7" width="7" height="8" fill="#4b4568"/>
+      <rect x="21" y="8" width="5" height="6" fill="#f6b8de"/>
+      <rect x="23" y="9" width="2" height="3" fill="#fbd8ef"/>
+      <rect x="12" y="13" width="9" height="7" fill="#4b4568"/>
+      <rect x="13" y="14" width="7" height="5" fill="#f6b8de"/>
+      <rect x="11" y="8" width="10" height="8" fill="#4b4568"/>
+      <rect x="12" y="9" width="8" height="6" fill="#ffe58f"/>
+      <rect x="13" y="10" width="2" height="2" fill="#fff3c0"/>
+    </symbol>
+  </svg>
+
+  <a class="skip-link" href="#main">Перейти к содержимому</a>
+
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Навигация">
+      <nav class="main-nav" aria-label="Разделы">
+        <button class="nav-item is-active" type="button" data-nav="today" aria-current="page">
+          <svg class="icon" aria-hidden="true"><use href="#i-sun"></use></svg>
+          <span class="nav-item__label">Сегодня</span>
+          <span class="nav-item__badge" id="navDueBadge" hidden>0</span>
+        </button>
+        <button class="nav-item" type="button" data-nav="dictionary">
+          <svg class="icon" aria-hidden="true"><use href="#i-book"></use></svg>
+          <span class="nav-item__label">Словарик</span>
+          <span class="nav-item__count" id="navTotalCount">0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar__footer">
+        <p class="sidebar__data-title">данные</p>
+        <div class="sidebar__data-actions">
+          <button class="data-link js-export" type="button">
+            <svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg>
+            Экспорт
+          </button>
+          <button class="data-link js-import" type="button">
+            <svg class="icon" aria-hidden="true"><use href="#i-upload"></use></svg>
+            Импорт
+          </button>
+        </div>
+        <p class="privacy-note">
+          <svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
+          <span>всё хранится в этом браузере</span>
+        </p>
+      </div>
+    </aside>
+
+    <main class="main" id="main" tabindex="-1">
+      <section class="view" id="view-today" data-view-panel="today" aria-labelledby="todayHeading">
+        <h1 class="sr-only" id="todayHeading">Сегодня</h1>
+        <header class="page-head today-toolbar">
+          <button class="button button--primary page-head__add js-add-word" type="button">
+            <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>
+            Добавить слово
+          </button>
+        </header>
+
+        <article class="hero" id="heroWindow" data-window="hero" aria-labelledby="heroLabel">
+          <div class="window-bar window-bar--sky">
+            <span class="window-bar__title">
+              <svg class="icon icon--pixel"><use href="#i-heart"></use></svg>
+              словарик.exe
+            </span>
+            <span class="window-controls" data-window-controls></span>
+          </div>
+          <div class="hero__body">
+            <div class="hero__copy">
+              <p class="hero__label" id="heroLabel">на сегодня</p>
+              <p class="hero__count" aria-live="polite">
+                <span id="dueCount">0</span>
+                <span class="hero__unit" id="dueUnit">слов</span>
+              </p>
+              <p class="hero__text" id="dueDescription">Добавьте первое слово — и оно сразу появится в карточках.</p>
+              <div class="hero__actions">
+                <button class="button button--primary" type="button" id="heroPrimaryBtn" data-action="add">
+                  <span class="button__icon" id="heroPrimaryIcon" aria-hidden="true"></span>
+                  <span id="heroPrimaryLabel">Добавить первое слово</span>
+                  <svg class="icon button__arrow" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+                </button>
+                <button class="button button--ghost" type="button" id="heroSecondaryBtn" data-action="samples">Загрузить примеры</button>
+              </div>
+            </div>
+            <div class="hero__art" aria-hidden="true">
+              <img class="hero__bunny" src="assets/bunny.gif" width="200" height="105" alt="" decoding="async">
+            </div>
+          </div>
+        </article>
+
+        <div class="stats-grid" aria-label="Сводка словарика">
+          <article class="stat-card stat-card--butter">
+            <div class="stat-card__bar" aria-hidden="true">
+              <span>в словарике</span>
+            </div>
+            <div class="stat-card__body">
+              <span class="stat-card__icon" aria-hidden="true"><svg class="icon"><use href="#i-book"></use></svg></span>
+              <div>
+                <p class="stat-card__value" id="statTotal">0</p>
+                <p class="stat-card__hint">слов и фраз</p>
+              </div>
+            </div>
+          </article>
+          <article class="stat-card stat-card--pink">
+            <div class="stat-card__bar" aria-hidden="true">
+              <span>новые</span>
+            </div>
+            <div class="stat-card__body">
+              <span class="stat-card__icon" aria-hidden="true"><svg class="icon icon--pixel"><use href="#i-star"></use></svg></span>
+              <div>
+                <p class="stat-card__value" id="statNew">0</p>
+                <p class="stat-card__hint">ещё не повторяли</p>
+              </div>
+            </div>
+          </article>
+          <article class="stat-card stat-card--mint">
+            <div class="stat-card__bar" aria-hidden="true">
+              <span>хорошо помню</span>
+            </div>
+            <div class="stat-card__body">
+              <span class="stat-card__icon" aria-hidden="true"><svg class="icon icon--pixel"><use href="#i-heart"></use></svg></span>
+              <div>
+                <p class="stat-card__value" id="statLearned">0</p>
+                <p class="stat-card__hint">уверенно вспоминаю</p>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <section class="onboarding" id="onboardingPanel" data-window="onboarding" aria-labelledby="onboardingTitle">
+          <div class="window-bar window-bar--lilac">
+            <span class="window-bar__title">
+              <svg class="icon icon--pixel"><use href="#i-star"></use></svg>
+              как это работает
+            </span>
+            <span class="window-controls" data-window-controls></span>
+          </div>
+          <div class="onboarding__body">
+            <div class="onboarding__intro">
+              <h2 id="onboardingTitle">Всё очень просто</h2>
+              <p>Здесь можно записывать слова, которые встретились в учёбе или в жизни. А карточки помогут их не забыть.</p>
+            </div>
+            <ol class="steps">
+              <li class="step step--butter">
+                <span class="step__num" aria-hidden="true">1</span>
+                <div>
+                  <h3>Записать слово</h3>
+                  <p>Кандзи, хирагана или целая фраза — как удобно.</p>
+                </div>
+              </li>
+              <li class="step step--pink">
+                <span class="step__num" aria-hidden="true">2</span>
+                <div>
+                  <h3>Добавить перевод</h3>
+                  <p>Если хочется — ещё чтение и пример.</p>
+                </div>
+              </li>
+              <li class="step step--mint">
+                <span class="step__num" aria-hidden="true">3</span>
+                <div>
+                  <h3>Повторять карточки</h3>
+                  <p>Интервалы подберутся сами.</p>
+                </div>
+              </li>
+            </ol>
+          </div>
+        </section>
+
+        <div class="today-columns" id="todayColumns" hidden>
+          <section class="panel" id="duePanel" data-window="due" aria-labelledby="duePreviewTitle">
+            <div class="window-bar window-bar--pink">
+              <span class="window-bar__title">
+                <svg class="icon icon--pixel"><use href="#i-heart"></use></svg>
+                повторение
+              </span>
+              <span class="window-controls" data-window-controls></span>
+            </div>
+            <div class="panel__body">
+              <div class="section-head">
+                <h2 id="duePreviewTitle">Пора повторить</h2>
+                <button class="link-button" type="button" data-nav="dictionary">
+                  весь словарик
+                  <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+                </button>
+              </div>
+              <div class="preview-list" id="duePreview"></div>
+            </div>
+          </section>
+
+          <section class="panel" id="recentPanel" data-window="recent" aria-labelledby="recentTitle">
+            <div class="window-bar window-bar--mint">
+              <span class="window-bar__title">
+                <svg class="icon icon--pixel"><use href="#i-star"></use></svg>
+                пополнение
+              </span>
+              <span class="window-controls" data-window-controls></span>
+            </div>
+            <div class="panel__body">
+              <div class="section-head">
+                <h2 id="recentTitle">Недавние слова</h2>
+                <button class="link-button" type="button" data-nav="dictionary">
+                  открыть словарик
+                  <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+                </button>
+              </div>
+              <div class="preview-list" id="recentList"></div>
+            </div>
+          </section>
+        </div>
+
+        <div class="window-tray" id="windowTray" role="region" aria-label="Закрытые окна" hidden></div>
+
+        <div class="mobile-data-tools">
+          <button class="data-link js-export" type="button">
+            <svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg>
+            Экспорт
+          </button>
+          <button class="data-link js-import" type="button">
+            <svg class="icon" aria-hidden="true"><use href="#i-upload"></use></svg>
+            Импорт
+          </button>
+          <span class="mobile-data-tools__note">
+            <svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
+            всё хранится в браузере
+          </span>
+        </div>
+      </section>
+
+      <section class="view" id="view-dictionary" data-view-panel="dictionary" aria-labelledby="dictionaryHeading" hidden>
+        <header class="page-head">
+          <div class="page-head__copy">
+            <p class="eyebrow">твой словарик</p>
+            <h1 id="dictionaryHeading">Мой словарик</h1>
+            <p class="page-subtitle" id="dictSubtitle">Здесь появятся слова, которые вы изучаете.</p>
+          </div>
+          <button class="button button--primary page-head__add js-add-word" type="button">
+            <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>
+            Добавить слово
+          </button>
+        </header>
+
+        <div class="dictionary-toolbar">
+          <div class="search-field">
+            <svg class="icon search-field__icon" aria-hidden="true"><use href="#i-search"></use></svg>
+            <label class="sr-only" for="searchInput">Поиск по словарику</label>
+            <input type="search" id="searchInput" placeholder="Поиск по слову или переводу…" autocomplete="off" spellcheck="false">
+            <button class="icon-button search-field__clear" type="button" id="clearSearchBtn" aria-label="Очистить поиск" hidden>
+              <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+            </button>
+          </div>
+          <label class="sort-field" for="sortSelect">
+            <span class="sr-only">Сортировка слов</span>
+            <select id="sortSelect">
+              <option value="new">Сначала новые</option>
+              <option value="due">Скоро повторение</option>
+              <option value="japanese">По японскому</option>
+              <option value="translation">По переводу</option>
+            </select>
+            <svg class="icon sort-field__chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+          </label>
+        </div>
+
+        <div class="filter-row">
+          <div class="filter-pills" role="group" aria-label="Фильтр по статусу">
+            <button class="filter-pill is-active" type="button" data-filter="all" aria-pressed="true">
+              Все <span class="filter-pill__count" data-filter-count="all">0</span>
+            </button>
+            <button class="filter-pill" type="button" data-filter="due" aria-pressed="false">
+              Пора повторить <span class="filter-pill__count" data-filter-count="due">0</span>
+            </button>
+            <button class="filter-pill" type="button" data-filter="new" aria-pressed="false">
+              Новые <span class="filter-pill__count" data-filter-count="new">0</span>
+            </button>
+            <button class="filter-pill" type="button" data-filter="learning" aria-pressed="false">
+              Учу <span class="filter-pill__count" data-filter-count="learning">0</span>
+            </button>
+            <button class="filter-pill" type="button" data-filter="learned" aria-pressed="false">
+              Хорошо помню <span class="filter-pill__count" data-filter-count="learned">0</span>
+            </button>
+          </div>
+          <p class="result-count" id="resultCount" aria-live="polite"></p>
+        </div>
+
+        <div class="word-list" id="dictionaryList" role="list"></div>
+        <div class="empty-state" id="dictionaryEmpty" hidden></div>
+      </section>
+    </main>
+  </div>
+
+  <dialog class="modal" id="wordDialog" aria-labelledby="wordDialogTitle">
+    <div class="modal__card">
+      <div class="window-bar window-bar--pink" aria-hidden="true">
+        <span class="window-bar__title">
+          <svg class="icon icon--pixel"><use href="#i-star"></use></svg>
+          слово
+        </span>
+      </div>
+      <div class="modal__body">
+        <header class="modal__head">
+          <div>
+            <p class="eyebrow" id="wordDialogEyebrow">словарик</p>
+            <h2 id="wordDialogTitle">Новое слово</h2>
+          </div>
+          <button class="icon-button modal__close" type="button" data-close-dialog aria-label="Закрыть окно">
+            <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+          </button>
+        </header>
+
+        <form id="wordForm" novalidate>
+          <div class="form-grid">
+            <div class="field field--jp">
+              <label for="japanese">Слово на японском <span class="req" aria-hidden="true">*</span></label>
+              <input id="japanese" name="japanese" type="text" lang="ja" maxlength="80" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="например, 勉強" aria-describedby="japaneseError">
+              <p class="field__error" id="japaneseError"></p>
+            </div>
+            <div class="field">
+              <label for="reading">Чтение <span class="optional">если хочется</span></label>
+              <input id="reading" name="reading" type="text" lang="ja" maxlength="120" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="べんきょう" aria-describedby="readingHint">
+              <p class="field__hint" id="readingHint">Хирагана или ромадзи — как удобнее</p>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="translation">Перевод <span class="req" aria-hidden="true">*</span></label>
+            <input id="translation" name="translation" type="text" lang="ru" maxlength="240" required autocomplete="off" placeholder="учёба, занятия" aria-describedby="translationError">
+            <p class="field__error" id="translationError"></p>
+          </div>
+
+          <div class="field">
+            <label for="example">Пример или заметка <span class="optional">если хочется</span></label>
+            <textarea id="example" name="example" rows="3" maxlength="600" placeholder="日本語を勉強します。 — Я изучаю японский."></textarea>
+          </div>
+
+          <p class="form-error" id="wordFormError" role="alert" hidden></p>
+
+          <footer class="modal__actions">
+            <button class="button button--ghost" type="button" data-close-dialog>Отмена</button>
+            <button class="button button--primary" type="submit" id="wordSubmitBtn">Добавить слово</button>
+          </footer>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="modal modal--small" id="deleteDialog" aria-labelledby="deleteDialogTitle">
+    <div class="modal__card">
+      <div class="window-bar window-bar--butter" aria-hidden="true">
+        <span class="window-bar__title">
+          <svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg>
+          удаление
+        </span>
+      </div>
+      <div class="modal__body">
+        <header class="modal__head">
+          <div>
+            <p class="eyebrow">на всякий случай</p>
+            <h2 id="deleteDialogTitle">Удалить слово?</h2>
+          </div>
+          <button class="icon-button modal__close" type="button" data-close-dialog aria-label="Закрыть окно">
+            <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+          </button>
+        </header>
+        <p class="modal__text">Слово <strong id="deleteWordName"></strong> и его повторения исчезнут. Вернуть их будет нельзя.</p>
+        <footer class="modal__actions">
+          <button class="button button--ghost" type="button" data-close-dialog id="deleteCancelBtn">Оставить</button>
+          <button class="button button--danger" type="button" id="deleteConfirmBtn">Удалить</button>
+        </footer>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="modal mode-dialog" id="modeDialog" aria-labelledby="modeDialogTitle">
+    <div class="modal__card">
+      <div class="window-bar window-bar--sky" aria-hidden="true">
+        <span class="window-bar__title">
+          <svg class="icon icon--pixel"><use href="#i-heart"></use></svg>
+          режим
+        </span>
+      </div>
+      <div class="modal__body">
+        <header class="modal__head">
+          <div>
+            <p class="eyebrow">проверка</p>
+            <h2 id="modeDialogTitle">Как будем проверять?</h2>
+          </div>
+          <button class="icon-button modal__close" type="button" data-close-dialog aria-label="Закрыть выбор режима">
+            <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+          </button>
+        </header>
+        <p class="modal__text mode-dialog__context" id="modeDialogSubtitle"></p>
+        <div class="mode-grid" role="group" aria-labelledby="modeDialogTitle">
+          <button class="mode-option mode-option--butter" type="button" data-review-mode="choice">
+            <span class="mode-option__icon" aria-hidden="true">
+              <svg class="icon icon--pixel"><use href="#i-heart"></use></svg>
+            </span>
+            <span class="mode-option__copy">
+              <span class="mode-option__title">1 из 4</span>
+              <span class="mode-option__desc">Увидеть японское слово и выбрать правильный перевод</span>
+            </span>
+          </button>
+          <button class="mode-option mode-option--pink" type="button" data-review-mode="type-ja">
+            <span class="mode-option__icon" aria-hidden="true">
+              <svg class="icon"><use href="#i-pencil"></use></svg>
+            </span>
+            <span class="mode-option__copy">
+              <span class="mode-option__title">Ввод по-японски</span>
+              <span class="mode-option__desc">По переводу написать слово на японском</span>
+            </span>
+          </button>
+          <button class="mode-option mode-option--sky" type="button" data-review-mode="type-ru">
+            <span class="mode-option__icon" aria-hidden="true">
+              <svg class="icon"><use href="#i-book"></use></svg>
+            </span>
+            <span class="mode-option__copy">
+              <span class="mode-option__title">Ввод по-русски</span>
+              <span class="mode-option__desc">По японскому слову написать перевод</span>
+            </span>
+          </button>
+          <button class="mode-option mode-option--lilac" type="button" data-review-mode="cards">
+            <span class="mode-option__icon" aria-hidden="true">
+              <svg class="pixel-art" viewBox="0 0 32 32" shape-rendering="crispEdges"><use href="#art-flower"></use></svg>
+            </span>
+            <span class="mode-option__copy">
+              <span class="mode-option__title">Карточки</span>
+              <span class="mode-option__desc">Перевернуть карточку и оценить себя</span>
+            </span>
+          </button>
+        </div>
+        <p class="mode-note">В режимах «1 из 4» и «Ввод» оценка ставится сама: верно — «Помню», ошибка — слово вернётся в этой же сессии.</p>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="review-dialog" id="reviewDialog" aria-labelledby="reviewTitle">
+    <div class="review__shell">
+      <header class="review__top">
+        <div class="review__heading">
+          <p class="eyebrow" id="reviewEyebrow">повторение</p>
+          <h2 id="reviewTitle">Карточки</h2>
+        </div>
+        <button class="icon-button icon-button--soft" type="button" id="closeReviewBtn" aria-label="Закрыть повторение">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+        <div class="review__progress-row">
+          <div class="review__progress" id="reviewProgress" role="progressbar" aria-label="Пройдено карточек" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0">
+            <span id="reviewProgressBar"></span>
+          </div>
+          <span class="review__progress-label" id="reviewProgressLabel">Пройдено 0 из 0</span>
+        </div>
+      </header>
+
+      <div class="review__stage" id="reviewStage">
+        <div class="flashcard-wrap" id="flashcardWrap">
+          <button class="flashcard__flip" type="button" id="flipCardBtn" aria-expanded="false" aria-label="Показать перевод">
+            <span class="flashcard__inner">
+              <span class="flashcard__face flashcard__face--front" id="cardFront">
+                <span class="flashcard__bar flashcard__bar--pink">
+                  <span class="flashcard__bar-title">
+                    <svg class="icon icon--pixel" aria-hidden="true"><use href="#i-star"></use></svg>
+                    слово
+                  </span>
+                </span>
+                <span class="flashcard__word" id="cardJapanese" lang="ja"></span>
+                <span class="flashcard__hint"><span class="flashcard__hint-key">space</span> или нажмите, чтобы перевернуть</span>
+              </span>
+              <span class="flashcard__face flashcard__face--back" id="cardBack" aria-hidden="true">
+                <span class="flashcard__bar flashcard__bar--lilac">
+                  <span class="flashcard__bar-title">
+                    <svg class="icon icon--pixel" aria-hidden="true"><use href="#i-heart"></use></svg>
+                    перевод
+                  </span>
+                </span>
+                <span class="flashcard__back-inner">
+                  <span class="flashcard__translation" id="cardTranslation" lang="ru"></span>
+                  <span class="flashcard__reading-row" id="cardReadingRow">
+                    <span class="flashcard__reading-label">чтение</span>
+                    <span class="flashcard__reading" id="cardReading" lang="ja"></span>
+                  </span>
+                  <span class="flashcard__example" id="cardExample"></span>
+                </span>
+                <span class="flashcard__hint"><span class="flashcard__hint-key">space</span> — вернуться к слову</span>
+              </span>
+            </span>
+          </button>
+          <button class="icon-button flashcard__audio" type="button" id="speakBtn" aria-label="Прослушать слово по-японски" title="Прослушать слово">
+            <svg class="icon" aria-hidden="true"><use href="#i-volume"></use></svg>
+          </button>
+        </div>
+
+        <div class="rating-panel" id="ratingPanel" hidden>
+          <p class="rating-panel__title" id="ratingTitle">Как легко вспомнилось?</p>
+          <div class="rating-grid" role="group" aria-labelledby="ratingTitle">
+            <button class="rating rating--again" type="button" data-rating="again">
+              <span class="rating__key" aria-hidden="true">1</span>
+              <span class="rating__label">Забыла</span>
+              <span class="rating__interval" id="intervalAgain">10 мин</span>
+            </button>
+            <button class="rating rating--hard" type="button" data-rating="hard">
+              <span class="rating__key" aria-hidden="true">2</span>
+              <span class="rating__label">Трудно</span>
+              <span class="rating__interval" id="intervalHard">1 день</span>
+            </button>
+            <button class="rating rating--good" type="button" data-rating="good">
+              <span class="rating__key" aria-hidden="true">3</span>
+              <span class="rating__label">Помню</span>
+              <span class="rating__interval" id="intervalGood">2 дня</span>
+            </button>
+            <button class="rating rating--easy" type="button" data-rating="easy">
+              <span class="rating__key" aria-hidden="true">4</span>
+              <span class="rating__label">Легко</span>
+              <span class="rating__interval" id="intervalEasy">5 дней</span>
+            </button>
+          </div>
+          <p class="rating-panel__hint">От оценки зависит, когда слово вернётся</p>
+        </div>
+
+        <div class="quiz-wrap" id="choicePanel" hidden>
+          <div class="quiz-box">
+            <div class="flashcard__bar flashcard__bar--pink">
+              <span class="flashcard__bar-title">
+                <svg class="icon icon--pixel" aria-hidden="true"><use href="#i-star"></use></svg>
+                выберите перевод
+              </span>
+            </div>
+            <div class="quiz-box__body">
+              <p class="quiz-kicker">японское слово</p>
+              <p class="quiz-prompt quiz-prompt--jp" id="choicePrompt" lang="ja"></p>
+              <p class="quiz-subprompt" id="choiceReading" lang="ja" hidden></p>
+            </div>
+          </div>
+          <div class="choice-grid" id="choiceOptions" role="group" aria-label="Варианты перевода"></div>
+          <p class="quiz-hint" id="choiceHint"><span class="flashcard__hint-key">1–4</span> можно выбрать с клавиатуры</p>
+          <div class="quiz-feedback" id="choiceFeedback" role="status" aria-live="polite" hidden>
+            <p class="quiz-feedback__status" id="choiceFeedbackStatus"></p>
+            <p class="quiz-feedback__answer" id="choiceFeedbackAnswer"></p>
+            <button class="button button--primary" type="button" id="choiceNextBtn">Дальше</button>
+          </div>
+        </div>
+
+        <div class="quiz-wrap" id="typingPanel" hidden>
+          <div class="quiz-box">
+            <div class="flashcard__bar flashcard__bar--sky" id="typingBar">
+              <span class="flashcard__bar-title">
+                <svg class="icon icon--pixel" aria-hidden="true"><use href="#i-heart"></use></svg>
+                <span id="typingBarLabel">ввод</span>
+              </span>
+            </div>
+            <div class="quiz-box__body">
+              <p class="quiz-kicker" id="typingKicker">перевод</p>
+              <p class="quiz-prompt" id="typingPrompt"></p>
+              <p class="quiz-subprompt" id="typingSubprompt" lang="ja" hidden></p>
+            </div>
+          </div>
+          <form class="typing-form" id="typingForm" novalidate>
+            <label class="sr-only" for="typingInput" id="typingLabel">Ваш ответ</label>
+            <div class="typing-row">
+              <input class="typing-input" id="typingInput" name="typingAnswer" type="text" maxlength="240" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="typingError">
+              <button class="button button--primary typing-submit" type="submit" id="typingSubmitBtn">Проверить</button>
+            </div>
+            <p class="field__error typing-error" id="typingError" role="alert"></p>
+            <div class="typing-meta">
+              <button class="link-button typing-skip" type="button" id="typingSkipBtn">Не знаю, показать ответ</button>
+              <p class="quiz-hint"><span class="flashcard__hint-key">Enter</span> — проверить</p>
+            </div>
+          </form>
+          <div class="quiz-feedback" id="typingFeedback" role="status" aria-live="polite" hidden>
+            <p class="quiz-feedback__status" id="typingFeedbackStatus"></p>
+            <p class="quiz-feedback__answer" id="typingFeedbackAnswer"></p>
+            <button class="button button--primary" type="button" id="typingNextBtn">Дальше</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="review__done" id="reviewDone" hidden>
+        <div class="summary">
+          <div class="window-bar window-bar--butter" aria-hidden="true">
+            <span class="window-bar__title">
+              <svg class="icon icon--pixel"><use href="#i-star"></use></svg>
+              готово!
+            </span>
+          </div>
+          <div class="summary__body">
+            <div class="summary__art" aria-hidden="true">
+              <svg class="pixel-art" viewBox="0 0 32 32" shape-rendering="crispEdges"><use href="#art-flower"></use></svg>
+            </div>
+            <h3 class="summary__title" id="summaryTitle">Готово!</h3>
+            <p class="summary__text" id="summaryText"></p>
+            <div class="summary__stats" id="summaryStats"></div>
+            <div class="summary__actions">
+              <button class="button button--primary" type="button" id="summaryDoneBtn">На главную</button>
+              <button class="button button--ghost" type="button" id="summaryAgainBtn">Повторить ещё раз</button>
+              <button class="button button--ghost" type="button" id="summaryModeBtn">Другой режим</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <input type="file" id="importInput" accept="application/json,.json" hidden>
+  <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="false"></div>
+</body>
+</html>
